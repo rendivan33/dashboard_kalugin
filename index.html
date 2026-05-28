@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Дашборд российского фондового рынка · ФРФТ23-1 · Калугин М.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;0,900;1,500&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --ink:#0c0f14;
+  --ink-2:#11161f;
+  --panel:#151b27;
+  --panel-2:#1a2230;
+  --line:#252e3d;
+  --line-soft:#1d2530;
+  --txt:#e6ebf2;
+  --txt-dim:#9aa6b8;
+  --txt-faint:#6b7689;
+  --gold:#e8b84b;
+  --gold-soft:#f2cd6f;
+  --green:#43c879;
+  --red:#f0616d;
+  --blue:#5aa9e6;
+  --cyan:#4ecdc4;
+  --violet:#a78bfa;
+  --orange:#f0935a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'IBM Plex Sans',-apple-system,sans-serif;
+  background:var(--ink);
+  color:var(--txt);
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(900px 600px at 12% -5%, rgba(232,184,75,.10), transparent 60%),
+    radial-gradient(800px 700px at 92% 8%, rgba(90,169,230,.08), transparent 55%),
+    radial-gradient(700px 600px at 50% 110%, rgba(167,139,250,.07), transparent 55%);
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.wrap{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:0 28px 90px}
+
+/* ===== HEADER ===== */
+header.top{
+  position:relative;z-index:1;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(20,26,38,.65),rgba(12,15,20,.2));
+  backdrop-filter:blur(4px);
+}
+.head-inner{max-width:1280px;margin:0 auto;padding:30px 28px 22px;
+  display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.brand-eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.32em;
+  text-transform:uppercase;color:var(--gold);margin-bottom:10px}
+h1.title{font-family:'Playfair Display',serif;font-weight:900;line-height:1.04;
+  font-size:clamp(28px,4vw,46px);letter-spacing:-.01em}
+h1.title .seg{color:var(--gold-soft)}
+.subtitle{color:var(--txt-dim);font-size:14.5px;margin-top:10px;max-width:640px}
+.author-card{text-align:right;font-size:13px;color:var(--txt-dim);line-height:1.7;
+  border-left:1px solid var(--line);padding-left:22px}
+.author-card b{color:var(--txt);font-weight:600;font-size:15px}
+.author-card .uni{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--txt-faint);
+  letter-spacing:.04em}
+
+/* ===== TICKER ===== */
+.ticker{border-bottom:1px solid var(--line);background:rgba(8,10,14,.55);overflow:hidden;
+  position:relative;z-index:1}
+.ticker-track{display:flex;gap:46px;padding:11px 0;white-space:nowrap;width:max-content;
+  animation:scroll 38s linear infinite;font-family:'IBM Plex Mono',monospace;font-size:12.5px}
+.ticker:hover .ticker-track{animation-play-state:paused}
+@keyframes scroll{to{transform:translateX(-50%)}}
+.tk{color:var(--txt-dim)}
+.tk b{color:var(--txt);font-weight:500}
+.up{color:var(--green)} .down{color:var(--red)} .tk .g{color:var(--gold)}
+
+/* ===== SECTION SCAFFOLD ===== */
+.section{margin-top:64px;opacity:0;transform:translateY(26px);
+  animation:rise .8s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+.sec-head{display:flex;align-items:baseline;gap:16px;margin-bottom:24px;
+  border-bottom:1px solid var(--line);padding-bottom:14px}
+.sec-num{font-family:'IBM Plex Mono',monospace;color:var(--gold);font-size:13px;
+  font-weight:600;letter-spacing:.1em}
+.sec-title{font-family:'Playfair Display',serif;font-size:clamp(22px,2.7vw,30px);font-weight:700}
+.sec-note{margin-left:auto;font-size:12.5px;color:var(--txt-faint);font-family:'IBM Plex Mono',monospace}
+
+/* ===== KPI ROW ===== */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:34px}
+.kpi{background:linear-gradient(160deg,var(--panel),var(--ink-2));border:1px solid var(--line);
+  border-radius:14px;padding:18px 18px 16px;position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gold)}
+.kpi.b::before{background:var(--blue)} .kpi.v::before{background:var(--violet)}
+.kpi.g::before{background:var(--green)} .kpi.o::before{background:var(--orange)}
+.kpi .lbl{font-size:11.5px;color:var(--txt-faint);text-transform:uppercase;letter-spacing:.08em;
+  font-family:'IBM Plex Mono',monospace}
+.kpi .val{font-family:'IBM Plex Mono',monospace;font-size:29px;font-weight:600;margin-top:8px;
+  letter-spacing:-.01em}
+.kpi .meta{font-size:12px;color:var(--txt-dim);margin-top:5px}
+
+/* ===== GRID / CARDS ===== */
+.grid{display:grid;gap:18px}
+.g-2{grid-template-columns:1fr 1fr}
+.g-3{grid-template-columns:repeat(3,1fr)}
+.g-32{grid-template-columns:1.15fr .85fr}
+.card{background:linear-gradient(165deg,var(--panel),var(--ink-2));border:1px solid var(--line);
+  border-radius:16px;padding:22px 22px 20px}
+.card h3{font-size:15px;font-weight:600;display:flex;align-items:center;gap:9px;margin-bottom:4px}
+.card h3 .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none}
+.card .cap{font-size:12.5px;color:var(--txt-faint);margin-bottom:16px}
+.chart-box{position:relative;height:240px}
+.chart-box.tall{height:300px}
+
+/* ===== TABLES ===== */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.07em;
+  text-transform:uppercase;color:var(--txt-faint);font-weight:500;padding:0 10px 9px;
+  border-bottom:1px solid var(--line)}
+th.r,td.r{text-align:right}
+td{padding:9px 10px;border-bottom:1px solid var(--line-soft);color:var(--txt-dim)}
+tr:last-child td{border-bottom:none}
+td.tk-name{color:var(--txt);font-weight:500}
+td .ticker-tag{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--txt-faint);
+  margin-left:6px}
+.num{font-family:'IBM Plex Mono',monospace;font-weight:500;color:var(--txt)}
+.pill{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;
+  padding:2px 8px;border-radius:6px}
+.pill.up{background:rgba(67,200,121,.13);color:var(--green)}
+.pill.down{background:rgba(240,97,109,.13);color:var(--red)}
+.pill.gold{background:rgba(232,184,75,.13);color:var(--gold-soft)}
+tr:hover td{background:rgba(255,255,255,.018)}
+
+/* ===== TAG / SECTOR ROW ===== */
+.bar-list{display:flex;flex-direction:column;gap:11px;margin-top:4px}
+.bar-row{display:grid;grid-template-columns:130px 1fr 56px;align-items:center;gap:12px;font-size:13px}
+.bar-row .nm{color:var(--txt);font-weight:500}
+.bar-track{height:9px;background:var(--line-soft);border-radius:6px;overflow:hidden}
+.bar-fill{height:100%;border-radius:6px}
+.bar-row .pc{font-family:'IBM Plex Mono',monospace;text-align:right;color:var(--txt-dim);font-size:12.5px}
+
+/* ===== PORTFOLIO PROFILES ===== */
+.port-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:6px}
+.port{background:linear-gradient(170deg,var(--panel),var(--ink-2));border:1px solid var(--line);
+  border-radius:16px;padding:20px 18px;display:flex;flex-direction:column}
+.port .pname{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;margin-bottom:2px}
+.port .prisk{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.06em;
+  text-transform:uppercase;margin-bottom:14px}
+.port.c{border-top:3px solid var(--green)} .port.c .prisk{color:var(--green)}
+.port.m{border-top:3px solid var(--blue)} .port.m .prisk{color:var(--blue)}
+.port.ma{border-top:3px solid var(--orange)} .port.ma .prisk{color:var(--orange)}
+.port.a{border-top:3px solid var(--red)} .port.a .prisk{color:var(--red)}
+.port .donut{position:relative;height:150px;margin:2px 0 12px}
+.port .legend{font-size:11.5px;color:var(--txt-dim);line-height:1.85;flex:1}
+.port .legend .lg{display:flex;align-items:center;gap:7px}
+.port .legend .sw{width:9px;height:9px;border-radius:2px;flex:none}
+.port .legend .lv{margin-left:auto;font-family:'IBM Plex Mono',monospace;color:var(--txt)}
+.port .meta-line{margin-top:13px;padding-top:12px;border-top:1px solid var(--line);
+  font-size:11.5px;color:var(--txt-faint)}
+.port .meta-line b{color:var(--txt-dim);font-weight:600}
+
+/* ===== CASE MAP ===== */
+.case{background:linear-gradient(165deg,var(--panel),var(--ink-2));border:1px solid var(--line);
+  border-radius:14px;padding:18px 20px;display:flex;gap:18px;align-items:flex-start}
+.case .badge{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;flex:none;
+  width:118px;padding:6px 0;text-align:center;border-radius:8px;margin-top:2px}
+.case.c .badge{background:rgba(67,200,121,.12);color:var(--green)}
+.case.m .badge{background:rgba(90,169,230,.12);color:var(--blue)}
+.case.ma .badge{background:rgba(240,147,90,.12);color:var(--orange)}
+.case .ctxt{font-size:13px;color:var(--txt-dim)}
+.case .ctxt b{color:var(--txt);font-weight:600}
+.case .ctxt .sol{display:block;margin-top:6px;color:var(--gold-soft);font-size:12.5px}
+
+/* ===== INSTRUMENT TYPES (bonds/funds) ===== */
+.itype{display:flex;flex-direction:column;gap:13px}
+.itype .it{padding:13px 15px;border:1px solid var(--line);border-radius:11px;
+  background:rgba(255,255,255,.014)}
+.itype .it .ih{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px}
+.itype .it .inm{font-weight:600;font-size:13.5px;color:var(--txt)}
+.itype .it .iyd{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--gold-soft);font-weight:600}
+.itype .it .idesc{font-size:12px;color:var(--txt-faint);line-height:1.5}
+
+/* ===== CALLOUT ===== */
+.callout{margin-top:20px;background:linear-gradient(120deg,rgba(232,184,75,.07),rgba(20,26,38,.4));
+  border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:12px;
+  padding:16px 20px;font-size:13px;color:var(--txt-dim)}
+.callout b{color:var(--gold-soft);font-weight:600}
+
+footer{margin-top:70px;border-top:1px solid var(--line);padding-top:24px;
+  font-size:11.5px;color:var(--txt-faint);line-height:1.8}
+footer b{color:var(--txt-dim)}
+.disc{margin-top:10px;font-style:italic}
+
+@media(max-width:980px){
+  .kpi-row{grid-template-columns:repeat(2,1fr)}
+  .g-2,.g-3,.g-32{grid-template-columns:1fr}
+  .port-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:560px){
+  .port-grid{grid-template-columns:1fr}
+  .author-card{text-align:left;border-left:none;padding-left:0;border-top:1px solid var(--line);padding-top:14px}
+  .bar-row{grid-template-columns:100px 1fr 46px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="head-inner">
+    <div>
+      <div class="brand-eyebrow">Дашборд · Инвестиционный советник · Май 2026</div>
+      <h1 class="title">Российский рынок ценных бумаг:<br><span class="seg">акции · облигации · паи ПИФов</span></h1>
+      <p class="subtitle">Наглядная характеристика состояния основных сегментов рынка с модельными портфелями под консервативный, умеренный, умеренно‑агрессивный и агрессивный профили инвестора.</p>
+    </div>
+    <div class="author-card">
+      <b>Калугин Максим</b><br>
+      Группа ФРФТ23‑1<br>
+      <span class="uni">Финансовый университет<br>при Правительстве РФ · Финфак</span>
+    </div>
+  </div>
+</header>
+
+<div class="ticker">
+  <div class="ticker-track" id="tk">
+    <span class="tk">IMOEX <b>≈ 2 580</b> <span class="down">▼ годовые минимумы</span></span>
+    <span class="tk">Ключевая ставка <b class="g">14,50%</b> <span class="down">▼ −0,5 п.п. (24.04)</span></span>
+    <span class="tk">RGBI <b>≈ 119,8</b> <span class="up">▲ восстановление</span></span>
+    <span class="tk">Инфляция г/г <b>≈ 5,6%</b></span>
+    <span class="tk">LQDT 2025 <b class="up">+20,4%</b></span>
+    <span class="tk">Длинные ОФЗ <b>14–15%</b></span>
+    <span class="tk">Корп. 1‑й эшелон <b>16–16,5%</b></span>
+    <span class="tk">Фонды ден. рынка <b>&gt; 1,6 трлн ₽</b></span>
+    <span class="tk">След. заседание ЦБ <b class="g">19.06.2026</b></span>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- ===== MACRO KPI ===== -->
+  <div class="kpi-row section" style="animation-delay:.05s">
+    <div class="kpi">
+      <div class="lbl">Ключевая ставка ЦБ</div>
+      <div class="val">14,50%</div>
+      <div class="meta">−50 б.п. · 24.04.2026 · прогноз к концу года 12–14%</div>
+    </div>
+    <div class="kpi b">
+      <div class="lbl">Индекс МосБиржи</div>
+      <div class="val">~2 580</div>
+      <div class="meta">боковик у годовых минимумов</div>
+    </div>
+    <div class="kpi v">
+      <div class="lbl">RGBI · гособлигации</div>
+      <div class="val">~119,8</div>
+      <div class="meta">отыграл апрельскую коррекцию</div>
+    </div>
+    <div class="kpi o">
+      <div class="lbl">Инфляция г/г</div>
+      <div class="val">~5,6%</div>
+      <div class="meta">цель ЦБ на 2026: 4,5–5,5%</div>
+    </div>
+    <div class="kpi g">
+      <div class="lbl">След. решение по ставке</div>
+      <div class="val">19.06</div>
+      <div class="meta">базовый сценарий — снижение/пауза</div>
+    </div>
+  </div>
+
+  <!-- ===== SECTION 1: АКЦИИ ===== -->
+  <section class="section" style="animation-delay:.12s">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <span class="sec-title">Рынок акций</span>
+      <span class="sec-note">Индекс МосБиржи · ~50 эмитентов</span>
+    </div>
+
+    <div class="grid g-32">
+      <div class="card">
+        <h3><span class="dot"></span>Дивидендные лидеры рынка</h3>
+        <div class="cap">Прогнозная дивидендная доходность (DY) выплат за 2025 г., консенсус аналитиков на 2026 г.</div>
+        <table>
+          <thead><tr><th>Эмитент</th><th>Сектор</th><th class="r">DY 2026, прогноз</th></tr></thead>
+          <tbody>
+            <tr><td class="tk-name">Сургутнефтегаз <span class="ticker-tag">SNGSP</span></td><td>Нефть и газ</td><td class="r"><span class="pill gold">16–17%</span></td></tr>
+            <tr><td class="tk-name">Газпром нефть <span class="ticker-tag">SIBN</span></td><td>Нефть и газ</td><td class="r"><span class="pill gold">~16%</span></td></tr>
+            <tr><td class="tk-name">МТС <span class="ticker-tag">MTSS</span></td><td>Телеком</td><td class="r"><span class="pill gold">13–16%</span></td></tr>
+            <tr><td class="tk-name">Транснефть‑преф <span class="ticker-tag">TRNFP</span></td><td>Транспорт</td><td class="r"><span class="pill gold">12–14%</span></td></tr>
+            <tr><td class="tk-name">Сбербанк <span class="ticker-tag">SBER</span></td><td>Финансы</td><td class="r"><span class="pill gold">12–13%</span></td></tr>
+            <tr><td class="tk-name">ИКС 5 <span class="ticker-tag">X5</span></td><td>Потреб. сектор</td><td class="r"><span class="pill gold">6–7%*</span></td></tr>
+            <tr><td class="tk-name">Татнефть‑преф <span class="ticker-tag">TATNP</span></td><td>Нефть и газ</td><td class="r"><span class="pill gold">~12%</span></td></tr>
+            <tr><td class="tk-name">ФосАгро <span class="ticker-tag">PHOR</span></td><td>Химия</td><td class="r"><span class="pill gold">~10%</span></td></tr>
+          </tbody>
+        </table>
+        <div style="font-size:11px;color:var(--txt-faint);margin-top:11px">* у X5 ранее был разовый «навес» дивидендов с доходностью ~19% за счёт распределения прибыли прошлых лет после редомициляции.</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot"></span>Структура индекса по секторам</h3>
+        <div class="cap">Ориентировочные веса крупнейших отраслей в Индексе МосБиржи</div>
+        <div class="chart-box"><canvas id="sectorChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid g-2" style="margin-top:18px">
+      <div class="card">
+        <h3><span class="dot" style="background:var(--green)"></span>Лидеры роста / интереса аналитиков</h3>
+        <div class="cap">Фундаментально сильные бумаги, выделяемые при селективном подходе на текущем рынке</div>
+        <div class="bar-list">
+          <div class="bar-row"><span class="nm">Сбербанк</span><div class="bar-track"><div class="bar-fill" style="width:92%;background:linear-gradient(90deg,#43c879,#2fa862)"></div></div><span class="pc">фаворит</span></div>
+          <div class="bar-row"><span class="nm">ЛУКОЙЛ</span><div class="bar-track"><div class="bar-fill" style="width:84%;background:linear-gradient(90deg,#43c879,#2fa862)"></div></div><span class="pc">нефть</span></div>
+          <div class="bar-row"><span class="nm">ИКС 5</span><div class="bar-track"><div class="bar-fill" style="width:80%;background:linear-gradient(90deg,#43c879,#2fa862)"></div></div><span class="pc">ритейл</span></div>
+          <div class="bar-row"><span class="nm">Яндекс</span><div class="bar-track"><div class="bar-fill" style="width:78%;background:linear-gradient(90deg,#43c879,#2fa862)"></div></div><span class="pc">IT‑рост</span></div>
+          <div class="bar-row"><span class="nm">НОВАТЭК</span><div class="bar-track"><div class="bar-fill" style="width:74%;background:linear-gradient(90deg,#43c879,#2fa862)"></div></div><span class="pc">газ</span></div>
+          <div class="bar-row"><span class="nm">Т‑Технологии</span><div class="bar-track"><div class="bar-fill" style="width:70%;background:linear-gradient(90deg,#43c879,#2fa862)"></div></div><span class="pc">финтех</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3><span class="dot" style="background:var(--red)"></span>Лидеры падения · сессия 26.05.2026</h3>
+        <div class="cap">Аутсайдеры дня — иллюстрация краткосрочной волатильности отдельных бумаг</div>
+        <div class="bar-list">
+          <div class="bar-row"><span class="nm">ЮГК</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:linear-gradient(90deg,#7a2a30,#f0616d)"></div></div><span class="pc" style="color:var(--red)">−9,95%</span></div>
+          <div class="bar-row"><span class="nm">ВТБ</span><div class="bar-track"><div class="bar-fill" style="width:62%;background:linear-gradient(90deg,#7a2a30,#f0616d)"></div></div><span class="pc" style="color:var(--red)">−6,15%</span></div>
+          <div class="bar-row"><span class="nm">Ozon</span><div class="bar-track"><div class="bar-fill" style="width:33%;background:linear-gradient(90deg,#7a2a30,#f0616d)"></div></div><span class="pc" style="color:var(--red)">−3,29%</span></div>
+          <div class="bar-row"><span class="nm">Positive Tech.</span><div class="bar-track"><div class="bar-fill" style="width:21%;background:linear-gradient(90deg,#7a2a30,#f0616d)"></div></div><span class="pc" style="color:var(--red)">−2,07%</span></div>
+          <div class="bar-row"><span class="nm">Северсталь</span><div class="bar-track"><div class="bar-fill" style="width:19%;background:linear-gradient(90deg,#7a2a30,#f0616d)"></div></div><span class="pc" style="color:var(--red)">−1,92%</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="callout">При ставке <b>14,5%</b> акции под давлением высоких ставок (дорогое фондирование, отток в депозиты и денежный рынок). Индекс — в боковике у годовых минимумов, поэтому актуален <b>селективный подход</b> с фокусом на дивидендные «голубые фишки» и фундаментально сильные истории; драйвер переоценки рынка — будущее снижение ключевой ставки.</div>
+  </section>
+
+  <!-- ===== SECTION 2: ОБЛИГАЦИИ ===== -->
+  <section class="section" style="animation-delay:.12s">
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <span class="sec-title">Рынок облигаций</span>
+      <span class="sec-note">ОФЗ + корпоративные</span>
+    </div>
+
+    <div class="grid g-32">
+      <div class="card">
+        <h3><span class="dot" style="background:var(--blue)"></span>Доходности по сегментам долга</h3>
+        <div class="cap">Эффективная доходность к погашению (YTM), % годовых, май 2026</div>
+        <div class="chart-box tall"><canvas id="bondChart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot" style="background:var(--blue)"></span>Типы облигаций по купону</h3>
+        <div class="cap">Выбор зависит от ожиданий по ставке ЦБ</div>
+        <div class="itype">
+          <div class="it">
+            <div class="ih"><span class="inm">Фикс. купон (ОФЗ‑ПД)</span><span class="iyd">14–15%</span></div>
+            <div class="idesc">Длинные выпуски дают потенциал роста цены 20–30% при снижении ставки. Максимальный процентный риск.</div>
+          </div>
+          <div class="it">
+            <div class="ih"><span class="inm">Флоатеры (ОФЗ‑ПК)</span><span class="iyd">≈ КС + спред</span></div>
+            <div class="idesc">Купон привязан к ключевой ставке / RUONIA. Цена стабильна — защита при высокой и волатильной ставке.</div>
+          </div>
+          <div class="it">
+            <div class="ih"><span class="inm">Линкеры (ОФЗ‑ИН)</span><span class="iyd">инфляция + 2,5%</span></div>
+            <div class="idesc">Номинал индексируется на инфляцию. Защита покупательной способности капитала.</div>
+          </div>
+          <div class="it">
+            <div class="ih"><span class="inm">Корпоративные AAA–A</span><span class="iyd">16–16,5%</span></div>
+            <div class="idesc">Премия к ОФЗ 1–3 п.п. за кредитный риск. 1‑й эшелон — крупнейшие банки и госкомпании.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="callout">Базовый ориентир облигационной части портфеля для начинающего инвестора — <b>70% ОФЗ + 30% корпоративных бумаг высокого рейтинга</b>. В апреле 2026 г. граждане направили рекордные 80 млрд ₽ в ОФЗ и 157 млрд ₽ в корпоративные облигации. Главный бенефициар цикла снижения ставки — <b>длинные ОФЗ с фиксированным купоном</b>.</div>
+  </section>
+
+  <!-- ===== SECTION 3: ПИФы ===== -->
+  <section class="section" style="animation-delay:.12s">
+    <div class="sec-head">
+      <span class="sec-num">03</span>
+      <span class="sec-title">Рынок инвестиционных паёв · ПИФы</span>
+      <span class="sec-note">лидеры по СЧА</span>
+    </div>
+
+    <div class="grid g-32">
+      <div class="card">
+        <h3><span class="dot" style="background:var(--violet)"></span>Крупнейшие фонды денежного рынка по СЧА</h3>
+        <div class="cap">Стоимость чистых активов (СЧА), млрд ₽ · суммарно сегмент &gt; 1,6 трлн ₽</div>
+        <div class="chart-box tall"><canvas id="navChart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot" style="background:var(--violet)"></span>Лидеры по СЧА: профиль фондов</h3>
+        <div class="cap">Доходность фондов денежного рынка следует за ставкой RUONIA / ключевой ставкой</div>
+        <table>
+          <thead><tr><th>Фонд</th><th class="r">Комиссия</th><th class="r">СЧА</th></tr></thead>
+          <tbody>
+            <tr><td class="tk-name">ВИМ Ликвидность <span class="ticker-tag">LQDT</span></td><td class="r num">0,29%</td><td class="r"><span class="pill gold">№1</span></td></tr>
+            <tr><td class="tk-name">Сбер Ден. рынок <span class="ticker-tag">SBMM</span></td><td class="r num">0,30%</td><td class="r num">~343</td></tr>
+            <tr><td class="tk-name">Альфа Ден. рынок <span class="ticker-tag">AKMM</span></td><td class="r num">0,69%</td><td class="r num">~300</td></tr>
+            <tr><td class="tk-name">Т‑Капитал Ден. рынок <span class="ticker-tag">TMON</span></td><td class="r num">1,20%</td><td class="r num">~284</td></tr>
+            <tr><td class="tk-name">БКС Ден. рынок <span class="ticker-tag">BCSD</span></td><td class="r num">0,40%</td><td class="r num">—</td></tr>
+          </tbody>
+        </table>
+        <div class="callout" style="margin-top:16px">Доходность лидера <b>LQDT за 2025 г. составила +20,4%</b> (пай 1,5645 → 1,8832 ₽). При снижении ставки с 16% до ~12% фонды денежного рынка в 2026 г. способны принести ≈ <b>14–14,5%</b> — инструмент для «парковки» ликвидности.</div>
+      </div>
+    </div>
+
+    <div class="grid g-3" style="margin-top:18px">
+      <div class="card">
+        <h3><span class="dot" style="background:var(--cyan)"></span>Фонды денежного рынка</h3>
+        <div class="cap">Лидеры по притоку при высокой ставке</div>
+        <div style="font-size:13px;color:var(--txt-dim)">Низкая волатильность, ежедневная ликвидность, доходность ≈ ключевая ставка. Аналог депозита без срока. <b style="color:var(--green)">Роль:</b> «кэш»‑позиция консервативного портфеля.</div>
+      </div>
+      <div class="card">
+        <h3><span class="dot" style="background:var(--blue)"></span>Фонды облигаций</h3>
+        <div class="cap">Долговые ПИФы — лидеры доходности 2025</div>
+        <div style="font-size:13px;color:var(--txt-dim)">За 2025 г. УК привлекли в рыночные ПИФы 1,08 трлн ₽ (+43% г/г), пик — в долговые фонды на ожиданиях снижения ставки. <b style="color:var(--blue)">Роль:</b> ядро умеренного портфеля.</div>
+      </div>
+      <div class="card">
+        <h3><span class="dot" style="background:var(--green)"></span>Фонды акций / смешанные</h3>
+        <div class="cap">Ставка на переоценку рынка</div>
+        <div style="font-size:13px;color:var(--txt-dim)">Готовая диверсификация по эмитентам через один пай. БПИФ за 5 лет дали ~75,7% накопленной доходности для неквалов. <b style="color:var(--orange)">Роль:</b> ростовая часть портфеля.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SECTION 4: ПОРТФЕЛИ ===== -->
+  <section class="section" style="animation-delay:.12s">
+    <div class="sec-head">
+      <span class="sec-num">04</span>
+      <span class="sec-title">Модельные портфели по риск‑профилям</span>
+      <span class="sec-note">структура под текущие условия</span>
+    </div>
+
+    <div class="port-grid">
+      <!-- conservative -->
+      <div class="port c">
+        <div class="pname">Консервативный</div>
+        <div class="prisk">защита капитала</div>
+        <div class="donut"><canvas id="pCons"></canvas></div>
+        <div class="legend">
+          <div class="lg"><span class="sw" style="background:#4ecdc4"></span>Ден. рынок / короткие ОФЗ<span class="lv">40%</span></div>
+          <div class="lg"><span class="sw" style="background:#5aa9e6"></span>ОФЗ + корп. AAA<span class="lv">45%</span></div>
+          <div class="lg"><span class="sw" style="background:#43c879"></span>Дивид. «голубые фишки»<span class="lv">15%</span></div>
+        </div>
+        <div class="meta-line"><b>Горизонт:</b> кратко-/среднесрочный · цель ≈ ставка ЦБ, минимум просадок. Подходит для ИИС‑3 и ESG‑облигаций.</div>
+      </div>
+      <!-- moderate -->
+      <div class="port m">
+        <div class="pname">Умеренный</div>
+        <div class="prisk">баланс риск / доход</div>
+        <div class="donut"><canvas id="pMod"></canvas></div>
+        <div class="legend">
+          <div class="lg"><span class="sw" style="background:#5aa9e6"></span>Облигации (ОФЗ+корп)<span class="lv">50%</span></div>
+          <div class="lg"><span class="sw" style="background:#43c879"></span>Акции (дивид.+крупные)<span class="lv">35%</span></div>
+          <div class="lg"><span class="sw" style="background:#4ecdc4"></span>Ден. рынок<span class="lv">10%</span></div>
+          <div class="lg"><span class="sw" style="background:#e8b84b"></span>Золото<span class="lv">5%</span></div>
+        </div>
+        <div class="meta-line"><b>Горизонт:</b> средне-/долгосрочный (5–10 лет) · диверсификация, дивиденды + купоны. Хорош для ИИС‑3.</div>
+      </div>
+      <!-- moderately aggressive -->
+      <div class="port ma">
+        <div class="pname">Умеренно‑агрессивный</div>
+        <div class="prisk">рост с контролем риска</div>
+        <div class="donut"><canvas id="pModAgg"></canvas></div>
+        <div class="legend">
+          <div class="lg"><span class="sw" style="background:#43c879"></span>Акции (дивид.+рост)<span class="lv">55%</span></div>
+          <div class="lg"><span class="sw" style="background:#5aa9e6"></span>Облигации (длин. ОФЗ+корп)<span class="lv">30%</span></div>
+          <div class="lg"><span class="sw" style="background:#a78bfa"></span>Золото / ЦФА<span class="lv">10%</span></div>
+          <div class="lg"><span class="sw" style="background:#4ecdc4"></span>Ден. рынок<span class="lv">5%</span></div>
+        </div>
+        <div class="meta-line"><b>Горизонт:</b> 1–3 года · ≥5 секторов экономики, ставка на переоценку акций при снижении КС.</div>
+      </div>
+      <!-- aggressive -->
+      <div class="port a">
+        <div class="pname">Агрессивный</div>
+        <div class="prisk">максимальный рост</div>
+        <div class="donut"><canvas id="pAgg"></canvas></div>
+        <div class="legend">
+          <div class="lg"><span class="sw" style="background:#43c879"></span>Акции (рост, 2‑й эшелон, IT)<span class="lv">75%</span></div>
+          <div class="lg"><span class="sw" style="background:#a78bfa"></span>Золото / ЦФА / альтерн.<span class="lv">15%</span></div>
+          <div class="lg"><span class="sw" style="background:#5aa9e6"></span>Длинные ОФЗ<span class="lv">10%</span></div>
+        </div>
+        <div class="meta-line"><b>Горизонт:</b> долгосрочный · высокая волатильность, ставка на максимальную доходность капитала.</div>
+      </div>
+    </div>
+
+    <div class="callout">Чем длиннее горизонт и выше толерантность к риску — тем больше доля <b>акций</b> и <b>длинных ОФЗ</b>; чем консервативнее профиль и короче срок — тем выше доля <b>денежного рынка и коротких облигаций</b>. <b>ИИС‑3</b> (мин. срок владения растёт до 10 лет) даёт налоговые льготы и логичен для умеренных и долгосрочных стратегий; принципы <b>ответственного инвестирования (ESG)</b> реализуются через ESG‑облигации и профильные фонды.</div>
+  </section>
+
+  <!-- ===== SECTION 5: ШПАРГАЛКА К КЕЙСУ ===== -->
+  <section class="section" style="animation-delay:.12s">
+    <div class="sec-head">
+      <span class="sec-num">05</span>
+      <span class="sec-title">Применение к экзаменационному кейсу</span>
+      <span class="sec-note">профиль → решение</span>
+    </div>
+
+    <div class="grid" style="gap:14px">
+      <div class="case ma">
+        <div class="badge">Умер.‑агрес.</div>
+        <div class="ctxt"><b>Квалифицированный инвестор, горизонт 1 год, 20+.</b> Короткий срок и высокий риск‑профиль → акцент на ликвидные акции‑фавориты (Сбербанк, ЛУКОЙЛ, Яндекс) + длинные ОФЗ как ставка на снижение ставки; небольшой буфер денежного рынка.
+          <span class="sol">→ Умеренно‑агрессивный портфель: акции 55% / облигации 30% / золото 10% / ден. рынок 5%.</span></div>
+      </div>
+      <div class="case m">
+        <div class="badge">Умеренный</div>
+        <div class="ctxt"><b>Квал. инвестор, ИИС‑3, горизонт 10 лет, 50+.</b> Длинный горизонт + предпенсионный возраст → диверсифицированный портфель с упором на дивидендный поток и купоны, налоговая льгота ИИС‑3.
+          <span class="sol">→ Умеренный портфель: облигации 50% / дивид. акции 35% / ден. рынок 10% / золото 5%.</span></div>
+      </div>
+      <div class="case ma">
+        <div class="badge">Умер.‑агрес.</div>
+        <div class="ctxt"><b>Неквал. инвестор, горизонт 3 года, 40 лет, ≥5 секторов.</b> Диверсификация по отраслям: нефтегаз (ЛУКОЙЛ), финансы (Сбербанк), ритейл (ИКС 5), IT (Яндекс), телеком (МТС) + металлы; облигационная подушка из ОФЗ.
+          <span class="sol">→ Умеренно‑агрессивный портфель с акциями ≥5 секторов и долей облигаций 30%.</span></div>
+      </div>
+      <div class="case c">
+        <div class="badge">Консерватив.</div>
+        <div class="ctxt"><b>Неквал. инвестор, ИИС‑3, ESG‑принципы, горизонт 10 лет, 18+.</b> Защита капитала + ответственное инвестирование → ОФЗ и ESG‑облигации высокого рейтинга, фонды денежного рынка, минимум дивидендных «фишек».
+          <span class="sol">→ Консервативный портфель: ден. рынок 40% / ОФЗ + ESG‑корп. 45% / дивид. акции 15%.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <b>Источники данных (май 2026):</b> Банк России (cbr.ru), Московская биржа (moex.com), РБК Инвестиции, Ведомости, SberCIB, Альфа‑Инвестиции, investfunds.ru, БКС, smart‑lab. Макропоказатели и доходности приведены по состоянию на конец мая 2026 г.<br>
+    <b>Дашборд</b> подготовлен в учебных целях по дисциплине «Рынок ценных бумаг» · группа ФРФТ23‑1 · Калугин Максим.
+    <div class="disc">Материал носит информационно‑учебный характер и не является индивидуальной инвестиционной рекомендацией. Рыночные данные и доходности изменчивы; перед принятием решений необходимо проверять актуальные котировки.</div>
+  </footer>
+</div>
+
+<script>
+const T='#9aa6b8', GRID='rgba(255,255,255,.06)', FONT="'IBM Plex Mono', monospace";
+Chart.defaults.color=T; Chart.defaults.font.family="'IBM Plex Sans', sans-serif";
+Chart.defaults.font.size=11.5;
+
+/* sector donut */
+new Chart(document.getElementById('sectorChart'),{
+  type:'doughnut',
+  data:{labels:['Нефть и газ','Финансы','Металлы и добыча','IT / технологии','Потреб. сектор','Телеком','Электроэнергетика'],
+    datasets:[{data:[42,21,13,8,7,5,4],
+      backgroundColor:['#e8b84b','#5aa9e6','#9aa6b8','#a78bfa','#43c879','#4ecdc4','#f0935a'],
+      borderColor:'#11161f',borderWidth:2}]},
+  options:{cutout:'58%',plugins:{legend:{position:'right',labels:{boxWidth:9,boxHeight:9,padding:9,font:{size:11}}},
+    tooltip:{callbacks:{label:c=>' '+c.label+': '+c.raw+'%'}}}}
+});
+
+/* bond bar */
+new Chart(document.getElementById('bondChart'),{
+  type:'bar',
+  data:{labels:['Короткие ОФЗ','Средние ОФЗ (5 л.)','Длинные ОФЗ (10+ л.)','Корп. AAA–A','Фонды ден. рынка'],
+    datasets:[{label:'YTM, % годовых',data:[14.5,13.5,14.5,16.2,14.3],
+      backgroundColor:['#5aa9e6','#5aa9e6','#4a90d0','#e8b84b','#4ecdc4'],
+      borderRadius:6,barThickness:34}]},
+  options:{indexAxis:'y',plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>' '+c.raw+'% годовых'}}},
+    scales:{x:{grid:{color:GRID},ticks:{callback:v=>v+'%',font:{family:FONT}},min:10,max:18},
+      y:{grid:{display:false},ticks:{font:{size:11.5}}}}}
+});
+
+/* nav bar */
+new Chart(document.getElementById('navChart'),{
+  type:'bar',
+  data:{labels:['LQDT (ВИМ)','SBMM (Сбер)','AKMM (Альфа)','TMON (Т‑Кап.)','BCSD (БКС)'],
+    datasets:[{label:'СЧА, млрд ₽',data:[700,343,300,284,120],
+      backgroundColor:['#a78bfa','#9a7df0','#8f74e6','#8369dc','#7760c8'],
+      borderRadius:6,barThickness:34}]},
+  options:{indexAxis:'y',plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>' ~'+c.raw+' млрд ₽'+(c.dataIndex===0?' (крупнейший, оценка)':'')}}},
+    scales:{x:{grid:{color:GRID},ticks:{callback:v=>v+'',font:{family:FONT}}},
+      y:{grid:{display:false},ticks:{font:{size:11.5}}}}}
+});
+
+/* portfolio donuts */
+function donut(id,data,colors){
+  new Chart(document.getElementById(id),{type:'doughnut',
+    data:{datasets:[{data,backgroundColor:colors,borderColor:'#151b27',borderWidth:2}]},
+    options:{cutout:'62%',plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>' '+c.raw+'%'}}}}});
+}
+donut('pCons',[40,45,15],['#4ecdc4','#5aa9e6','#43c879']);
+donut('pMod',[50,35,10,5],['#5aa9e6','#43c879','#4ecdc4','#e8b84b']);
+donut('pModAgg',[55,30,10,5],['#43c879','#5aa9e6','#a78bfa','#4ecdc4']);
+donut('pAgg',[75,15,10],['#43c879','#a78bfa','#5aa9e6']);
+
+/* duplicate ticker for seamless loop */
+const tk=document.getElementById('tk'); tk.innerHTML+=tk.innerHTML;
+</script>
+</body>
+</html>
